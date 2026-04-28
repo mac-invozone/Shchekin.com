@@ -1,0 +1,31 @@
+{
+  "name": "VIP / Priority Escalation",
+  "nodes": [
+    { "parameters": { "path": "vip-alert" }, "name": "Webhook Trigger", "type": "n8n-nodes-base.webhook", "typeVersion": 1, "position": [250, 250] },
+    {
+      "parameters": {
+        "functionCode": "const vipWords=['press','media','partner','urgent'];\nif(vipWords.some(w=>$json.message?.toLowerCase().includes(w))) return [{json:{vip:true}}];\nreturn [{json:{vip:false}}];"
+      },
+      "name": "Check VIP Keywords",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [500, 250]
+    },
+    {
+      "parameters": {
+        "fromEmail": "no-reply@shchekin.com",
+        "toEmail": "alex@shchekin.com",
+        "subject": "🚨 VIP Inquiry",
+        "text": "VIP keyword detected in chat:\n{{$json.message}}\n\nFrom: {{$json.email}}"
+      },
+      "name": "Send VIP Email",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 1,
+      "position": [750, 250]
+    }
+  ],
+  "connections": {
+    "Webhook Trigger": { "main": [ [ { "node": "Check VIP Keywords", "type": "main", "index": 0 } ] ] },
+    "Check VIP Keywords": { "main": [ [ { "node": "Send VIP Email", "type": "main", "index": 0 } ] ] }
+  }
+}

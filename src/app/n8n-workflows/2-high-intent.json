@@ -1,0 +1,43 @@
+{
+  "name": "High Intent Detection",
+  "nodes": [
+    { "parameters": { "path": "high-intent" }, "name": "Webhook Trigger", "type": "n8n-nodes-base.webhook", "typeVersion": 1, "position": [250, 250] },
+    {
+      "parameters": {
+        "functionCode": "const intents=['book_call','meeting','proposal','investment'];\nif(intents.some(i=>$json.intent?.includes(i)||$json.message?.toLowerCase().includes(i))) {\n  return [{ json: { highIntent:true } }];\n}\nreturn [{ json: { highIntent:false } }];"
+      },
+      "name": "Check Intent",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [500, 250]
+    },
+    {
+      "parameters": {
+        "resource": "page",
+        "operation": "create",
+        "title": "High Intent Lead: {{$json.email}}",
+        "properties": { "Status": "New", "Priority": "High" }
+      },
+      "name": "Create Notion Task",
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 1,
+      "position": [750, 250]
+    },
+    {
+      "parameters": {
+        "fromEmail": "no-reply@shchekin.com",
+        "toEmail": "alex@shchekin.com",
+        "subject": "🔥 High-Intent Lead",
+        "text": "High-intent user detected: {{$json.email}}\nIntent: {{$json.intent}}\nMessage: {{$json.message}}"
+      },
+      "name": "Send Alert Email",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 1,
+      "position": [1000, 250]
+    }
+  ],
+  "connections": {
+    "Webhook Trigger": { "main": [ [ { "node": "Check Intent", "type": "main", "index": 0 } ] ] },
+    "Check Intent": { "main": [ [ { "node": "Create Notion Task", "type": "main", "index": 0 }, { "node": "Send Alert Email", "type": "main", "index": 0 } ] ] }
+  }
+}

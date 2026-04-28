@@ -1,0 +1,44 @@
+{
+  "name": "Lead Capture → Notification",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "lead-capture",
+        "options": {}
+      },
+      "name": "Webhook Trigger",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [250, 300]
+    },
+    {
+      "parameters": {
+        "operation": "insert",
+        "schema": "public",
+        "table": "leads",
+        "columns": ["name","email","company","notes"],
+        "values": "={{ [$json[\"name\"], $json[\"email\"], $json[\"company\"], $json[\"message\"]] }}"
+      },
+      "name": "Supabase Insert Lead",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [500, 300]
+    },
+    {
+      "parameters": {
+        "fromEmail": "no-reply@shchekin.com",
+        "toEmail": "alex@shchekin.com",
+        "subject": "💡 New Lead Captured via AI Agent",
+        "text": "Name: {{$json.name}}\nEmail: {{$json.email}}\nCompany: {{$json.company}}\nNotes: {{$json.message}}"
+      },
+      "name": "Send Notification Email",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 1,
+      "position": [750, 300]
+    }
+  ],
+  "connections": {
+    "Webhook Trigger": { "main": [ [ { "node": "Supabase Insert Lead", "type": "main", "index": 0 } ] ] },
+    "Supabase Insert Lead": { "main": [ [ { "node": "Send Notification Email", "type": "main", "index": 0 } ] ] }
+  }
+}

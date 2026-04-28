@@ -1,0 +1,34 @@
+{
+  "name": "Transcript Archival",
+  "nodes": [
+    { "parameters": { "path": "archive" }, "name": "Webhook Trigger", "type": "n8n-nodes-base.webhook", "typeVersion": 1, "position": [250, 250] },
+    {
+      "parameters": {
+        "operation": "insert",
+        "schema": "public",
+        "table": "conversations",
+        "columns": ["id","summary","intent","score","created_at"],
+        "values": "={{ [$json.id, $json.summary, $json.intent, $json.score, new Date().toISOString()] }}"
+      },
+      "name": "Supabase Save Transcript",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [500, 250]
+    },
+    {
+      "parameters": {
+        "action": "textCompletion",
+        "model": "gpt-4.1-mini",
+        "prompt": "Summarize the following chat in 5 bullet points and provide top intent:\n{{$json.transcript}}"
+      },
+      "name": "OpenAI Summary",
+      "type": "n8n-nodes-base.openAi",
+      "typeVersion": 1,
+      "position": [750, 250]
+    }
+  ],
+  "connections": {
+    "Webhook Trigger": { "main": [ [ { "node": "OpenAI Summary", "type": "main", "index": 0 } ] ] },
+    "OpenAI Summary": { "main": [ [ { "node": "Supabase Save Transcript", "type": "main", "index": 0 } ] ] }
+  }
+}
